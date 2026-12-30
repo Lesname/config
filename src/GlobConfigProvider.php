@@ -7,7 +7,7 @@ namespace LesConfig;
 use LesConfig\Exception\InvalidFileException;
 use LesConfig\Exception\InvalidPatternException;
 
-final class GlobConfigProvider extends AbstractConfigAggregator implements ConfigProvider
+final class GlobConfigProvider extends AbstractConfigProvider implements ConfigProvider
 {
     public function __construct(private readonly string $pattern)
     {}
