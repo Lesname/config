@@ -11,7 +11,7 @@ use LesConfig\Exception\InvalidPatternException;
 final class PhpFilesConfigProvider extends AbstractConfigProvider implements ConfigProvider
 {
     /**
-     * @param list<string>|callable(): list<string> $files
+     * @param list<string>|Closure(): list<string> $files
      */
     public function __construct(private readonly array|Closure $files)
     {}
@@ -44,7 +44,7 @@ final class PhpFilesConfigProvider extends AbstractConfigProvider implements Con
 
         $files = $this->files;
 
-        if (is_callable($files)) {
+        if ($files instanceof Closure) {
             $files = $files();
         }
 
