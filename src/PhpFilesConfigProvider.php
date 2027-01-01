@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace LesConfig;
 
 use Closure;
-use Generator;
 use LesConfig\Exception\InvalidFileException;
 use LesConfig\Exception\InvalidPatternException;
 
