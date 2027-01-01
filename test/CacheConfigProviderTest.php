@@ -1,0 +1,158 @@
+<?php
+
+declare(strict_types=1);
+
+namespace LesConfigTest;
+
+use LesConfig\CacheConfigProvider;
+use LesConfig\ConfigProvider;
+use LesConfig\Exception\CacheWriteException;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\TestCase;
+use RuntimeException;
+
+#[CoversClass(CacheConfigProvider::class)]
+class CacheConfigProviderTest extends TestCase
+{
+    public function testWritesConfigOnCacheMissAndReadsItOnSubsequentCalls(): void
+    {
+        $filename = $this->createCacheFilename();
+        $calls = 0;
+        $provider = new class ($calls) implements ConfigProvider {
+            public function __construct(private int &$calls)
+            {
+            }
+
+            public function getConfig(): array
+            {
+                ++$this->calls;
+
+                return ['value' => 'from-provider'];
+            }
+        };
+        $cacheProvider = new CacheConfigProvider($provider, $filename);
+
+        try {
+            self::assertSame(['value' => 'from-provider'], $cacheProvider->getConfig());
+            self::assertSame(['value' => 'from-provider'], $cacheProvider->getConfig());
+            self::assertSame(1, $calls);
+            self::assertFileExists($filename);
+            self::assertStringStartsWith('<?php', file_get_contents($filename));
+            self::assertSame(['value' => 'from-provider'], include $filename);
+        } finally {
+            if (is_file($filename)) {
+                unlink($filename);
+            }
+        }
+    }
+
+    public function testReadsExistingCacheWithoutCallingProvider(): void
+    {
+        $filename = $this->createCacheFilename();
+        $config = ['database' => ['port' => 3306], 'plugins' => ['first', 'second']];
+        $this->writeCacheFile($filename, $config);
+        $provider = new class implements ConfigProvider {
+            public function getConfig(): array
+            {
+                throw new RuntimeException('The provider should not be called when the cache is valid.');
+            }
+        };
+
+        try {
+            self::assertSame($config, (new CacheConfigProvider($provider, $filename))->getConfig());
+        } finally {
+            unlink($filename);
+        }
+    }
+
+    public function testReadsAnEmptyArrayFromCacheWithoutCallingProvider(): void
+    {
+        $filename = $this->createCacheFilename();
+        $this->writeCacheFile($filename, []);
+        $provider = new class implements ConfigProvider {
+            public function getConfig(): array
+            {
+                throw new RuntimeException('The provider should not be called when the empty cache is valid.');
+            }
+        };
+
+        try {
+            self::assertSame([], (new CacheConfigProvider($provider, $filename))->getConfig());
+        } finally {
+            unlink($filename);
+        }
+    }
+
+    public function testRebuildsInvalidCacheFile(): void
+    {
+        $filename = $this->createCacheFilename();
+        file_put_contents($filename, '<?php return [;');
+        $provider = new class implements ConfigProvider {
+            public function getConfig(): array
+            {
+                return ['value' => 'rebuilt'];
+            }
+        };
+        $cacheProvider = new CacheConfigProvider($provider, $filename);
+
+        try {
+            self::assertSame(['value' => 'rebuilt'], $cacheProvider->getConfig());
+            self::assertSame(['value' => 'rebuilt'], include $filename);
+        } finally {
+            unlink($filename);
+        }
+    }
+
+    public function testRebuildsCacheFileThatDoesNotReturnAnArray(): void
+    {
+        $filename = $this->createCacheFilename();
+        file_put_contents($filename, "<?php\n\nreturn 'invalid';\n");
+        $provider = new class implements ConfigProvider {
+            public function getConfig(): array
+            {
+                return ['value' => 'rebuilt'];
+            }
+        };
+        $cacheProvider = new CacheConfigProvider($provider, $filename);
+
+        try {
+            self::assertSame(['value' => 'rebuilt'], $cacheProvider->getConfig());
+            self::assertSame(['value' => 'rebuilt'], include $filename);
+        } finally {
+            unlink($filename);
+        }
+    }
+
+    public function testThrowsWhenCacheFileCannotBeWritten(): void
+    {
+        $filename = $this->createCacheFilename();
+        mkdir($filename);
+        $provider = new class implements ConfigProvider {
+            public function getConfig(): array
+            {
+                return ['value' => 'uncached'];
+            }
+        };
+
+        try {
+            $this->expectException(CacheWriteException::class);
+
+            (new CacheConfigProvider($provider, $filename))->getConfig();
+        } finally {
+            rmdir($filename);
+        }
+    }
+
+    private function createCacheFilename(): string
+    {
+        return sys_get_temp_dir() . '/les-config-cache-' . bin2hex(random_bytes(8));
+    }
+
+    /**
+     * @param array<array-key, mixed> $config
+     */
+    private function writeCacheFile(string $filename, array $config): void
+    {
+        file_put_contents($filename, "<?php\n\nreturn " . var_export($config, true) . ";\n");
+    }
+}
