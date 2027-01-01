@@ -80,7 +80,7 @@ class PhpFilesConfigProviderTest extends TestCase
         }
     }
 
-    public function testGlobFactoryResolvesFilesWhenTheProviderIsCreated(): void
+    public function testGlobFactoryResolvesFilesWhenConfigIsLoaded(): void
     {
         $directory = sys_get_temp_dir() . '/les-config-' . bin2hex(random_bytes(8));
         mkdir($directory);
@@ -90,7 +90,8 @@ class PhpFilesConfigProviderTest extends TestCase
             $provider = PhpFilesConfigProvider::fromGlob($directory . '/*.php');
             file_put_contents($file, "<?php\nreturn ['value' => 'added-later'];\n");
 
-            self::assertSame([], $provider->getConfig());
+            self::assertSame(['value' => 'added-later'], $provider->getConfig());
+            self::assertSame(['value' => 'added-later'], $provider->getConfig());
         } finally {
             if (is_file($file)) {
                 unlink($file);
