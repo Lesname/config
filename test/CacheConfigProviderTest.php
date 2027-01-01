@@ -143,6 +143,21 @@ class CacheConfigProviderTest extends TestCase
         }
     }
 
+    public function testThrowsWhenCacheDirectoryIsNotWritable(): void
+    {
+        $directory = $this->createCacheFilename();
+        $provider = new class implements ConfigProvider {
+            public function getConfig(): array
+            {
+                throw new RuntimeException('The provider should not be called when the cache directory is not writable.');
+            }
+        };
+
+        $this->expectException(CacheWriteException::class);
+
+        (new CacheConfigProvider($provider, $directory . '/config.php'))->getConfig();
+    }
+
     private function createCacheFilename(): string
     {
         return sys_get_temp_dir() . '/les-config-cache-' . bin2hex(random_bytes(8));
