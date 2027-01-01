@@ -136,11 +136,28 @@ class CacheConfigProviderTest extends TestCase
 
         try {
             $this->expectException(CacheWriteException::class);
+            $this->expectExceptionMessage(sprintf('Unable to write config cache file "%s".', $filename));
 
             (new CacheConfigProvider($provider, $filename))->getConfig();
         } finally {
             rmdir($filename);
         }
+    }
+
+    public function testThrowsWhenCacheDirectoryIsNotWritable(): void
+    {
+        $directory = $this->createCacheFilename();
+        $provider = new class implements ConfigProvider {
+            public function getConfig(): array
+            {
+                throw new RuntimeException('The provider should not be called when the cache directory is not writable.');
+            }
+        };
+
+        $this->expectException(CacheWriteException::class);
+        $this->expectExceptionMessage(sprintf('Unable to write config cache file "%s".', $directory . '/config.php'));
+
+        (new CacheConfigProvider($provider, $directory . '/config.php'))->getConfig();
     }
 
     private function createCacheFilename(): string

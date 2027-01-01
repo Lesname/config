@@ -4,42 +4,51 @@ declare(strict_types=1);
 
 namespace LesConfig;
 
+use Closure;
 use LesConfig\Exception\InvalidFileException;
 use LesConfig\Exception\InvalidPatternException;
 
 final class PhpFilesConfigProvider extends AbstractConfigProvider implements ConfigProvider
 {
     /**
-     * @param list<string> $files
+     * @param list<string>|Closure(): list<string> $files
      */
-    public function __construct(private readonly array $files)
+    public function __construct(private readonly array|Closure $files)
     {}
 
-    /**
-     * @throws InvalidPatternException
-     */
     public static function fromGlob(string $pattern): self
     {
-        $files = glob($pattern);
+        return new self(
+            static function () use ($pattern): array {
+                $files = glob($pattern);
 
-        if ($files === false) {
-            throw new InvalidPatternException($pattern);
-        }
+                if ($files === false) {
+                    throw new InvalidPatternException($pattern);
+                }
 
-        return new self($files);
+                return $files;
+            },
+        );
     }
 
     /**
      * @return array<array-key, mixed>
      *
      * @throws InvalidFileException
+     * @throws InvalidPatternException
      */
     #[\Override]
     public function getConfig(): array
     {
         $config = [];
 
-        foreach ($this->files as $file) {
+        $files = $this->files;
+
+        if ($files instanceof Closure) {
+            $files = $files();
+        }
+
+        foreach ($files as $file) {
             /** @psalm-suppress UnresolvableInclude Config files are selected dynamically by the glob pattern. */
             $fileConfig = include $file;
 
