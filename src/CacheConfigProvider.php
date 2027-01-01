@@ -36,14 +36,14 @@ final class CacheConfigProvider implements ConfigProvider
         }
 
         if (!is_writable(dirname($this->filename))) {
-            throw new CacheWriteException(sprintf('Unable to write config cache file "%s".', $this->filename));
+            throw new CacheWriteException($this->filename);
         }
 
         $config = $this->provider->getConfig();
         $contents = "<?php\n\ndeclare(strict_types=1);\n\nreturn " . var_export($config, true) . ";\n";
 
         if (@file_put_contents($this->filename, $contents) !== strlen($contents)) {
-            throw new CacheWriteException(sprintf('Unable to write config cache file "%s".', $this->filename));
+            throw new CacheWriteException($this->filename);
         }
 
         return $config;

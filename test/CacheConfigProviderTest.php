@@ -136,6 +136,7 @@ class CacheConfigProviderTest extends TestCase
 
         try {
             $this->expectException(CacheWriteException::class);
+            $this->expectExceptionMessage(sprintf('Unable to write config cache file "%s".', $filename));
 
             (new CacheConfigProvider($provider, $filename))->getConfig();
         } finally {
@@ -154,6 +155,7 @@ class CacheConfigProviderTest extends TestCase
         };
 
         $this->expectException(CacheWriteException::class);
+        $this->expectExceptionMessage(sprintf('Unable to write config cache file "%s".', $directory . '/config.php'));
 
         (new CacheConfigProvider($provider, $directory . '/config.php'))->getConfig();
     }
