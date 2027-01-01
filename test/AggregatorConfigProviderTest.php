@@ -6,8 +6,10 @@ namespace LesConfigTest;
 
 use LesConfig\ConfigProvider;
 use LesConfig\AggregatorConfigProvider;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
+#[CoversClass(AggregatorConfigProvider::class)]
 class AggregatorConfigProviderTest extends TestCase
 {
     public function testMergesProvidersAndCallablesInOrder(): void
@@ -42,9 +44,12 @@ class AggregatorConfigProviderTest extends TestCase
         );
     }
 
-    public function testReturnsAnEmptyConfigWithoutProviders(): void
+    public function testReturnsAnEmptyConfigWhenProviderHasNoConfig(): void
     {
-        self::assertSame([], (new AggregatorConfigProvider([]))->getConfig());
+        self::assertSame(
+            [],
+            (new AggregatorConfigProvider([static fn (): array => []]))->getConfig(),
+        );
     }
 
     public function testAppendsListsAndRecursivelyMergesAssociativeArrays(): void

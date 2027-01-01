@@ -7,7 +7,7 @@ namespace LesConfig;
 final class AggregatorConfigProvider extends AbstractConfigProvider implements ConfigProvider
 {
     /**
-     * @param list<ConfigProvider|callable(): array<array-key, mixed>> $providers
+     * @param non-empty-list<ConfigProvider|callable(): array<array-key, mixed>> $providers
      */
     public function __construct(private readonly array $providers)
     {}
