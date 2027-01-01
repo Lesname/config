@@ -53,7 +53,7 @@ $config = $provider->getConfig();
 
 ### Loading PHP files
 
-`GlobConfigProvider` loads files matching a glob pattern. Each matched PHP file must return an array:
+`PhpFilesConfigProvider` loads an explicit list of PHP files, each of which must return an array. Use `fromGlob()` to create a provider from a glob pattern:
 
 ```php
 // config/database.php
@@ -63,13 +63,13 @@ return [
 ```
 
 ```php
-use LesConfig\GlobConfigProvider;
+use LesConfig\PhpFilesConfigProvider;
 
-$provider = new GlobConfigProvider(__DIR__ . '/config/*.php');
+$provider = PhpFilesConfigProvider::fromGlob(__DIR__ . '/config/*.php');
 $config = $provider->getConfig();
 ```
 
-Matched files are included as PHP, so only use trusted files. Files are merged in the order returned by `glob()`.
+The constructor can also receive file paths directly. `fromGlob()` resolves the pattern when the provider is created; matched files are included as PHP, so only use trusted files. Files are merged in the order returned by `glob()`.
 
 ### Processing configuration
 
@@ -99,10 +99,10 @@ $config = $provider->getConfig();
 
 ```php
 use LesConfig\CacheConfigProvider;
-use LesConfig\GlobConfigProvider;
+use LesConfig\PhpFilesConfigProvider;
 
 $provider = new CacheConfigProvider(
-    new GlobConfigProvider(__DIR__ . '/config/*.php'),
+    PhpFilesConfigProvider::fromGlob(__DIR__ . '/config/*.php'),
     __DIR__ . '/var/config-cache.php',
 );
 
