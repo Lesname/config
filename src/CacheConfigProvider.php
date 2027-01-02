@@ -6,6 +6,7 @@ namespace LesConfig;
 
 use LesConfig\Exception\CacheWriteException;
 use Throwable;
+use Symfony\Component\VarExporter\VarExporter;
 
 final class CacheConfigProvider implements ConfigProvider
 {
@@ -40,7 +41,7 @@ final class CacheConfigProvider implements ConfigProvider
         }
 
         $config = $this->provider->getConfig();
-        $contents = "<?php\n\ndeclare(strict_types=1);\n\nreturn " . var_export($config, true) . ";\n";
+        $contents = "<?php\n\ndeclare(strict_types=1);\n\nreturn " . VarExporter::export($config) . ";\n";
 
         if (@file_put_contents($this->filename, $contents) !== strlen($contents)) {
             throw new CacheWriteException($this->filename);

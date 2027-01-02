@@ -65,6 +65,45 @@ class CacheConfigProviderTest extends TestCase
         }
     }
 
+    public function testCachesObjectsWithoutSetStateMethod(): void
+    {
+        $filename = $this->createCacheFilename();
+        $calls = 0;
+        $object = new CacheConfigProviderTestObject('from-provider');
+        $object->next = $object;
+        $provider = new class ($calls, $object) implements ConfigProvider {
+            public function __construct(private int &$calls, private CacheConfigProviderTestObject $object)
+            {
+            }
+
+            public function getConfig(): array
+            {
+                ++$this->calls;
+
+                return ['first' => $this->object, 'nested' => ['second' => $this->object]];
+            }
+        };
+        $cacheProvider = new CacheConfigProvider($provider, $filename);
+
+        try {
+            $config = $cacheProvider->getConfig();
+
+            $cachedConfig = $cacheProvider->getConfig();
+
+            self::assertSame($config['first'], $config['nested']['second']);
+            self::assertSame('from-provider', $cachedConfig['first']->value);
+            self::assertSame('private value', $cachedConfig['first']->privateValue());
+            self::assertSame($cachedConfig['first'], $cachedConfig['nested']['second']);
+            self::assertSame($cachedConfig['first'], $cachedConfig['first']->next);
+            self::assertSame(1, $calls);
+            self::assertStringNotContainsString('serialize(', file_get_contents($filename));
+        } finally {
+            if (is_file($filename)) {
+                unlink($filename);
+            }
+        }
+    }
+
     public function testReadsAnEmptyArrayFromCacheWithoutCallingProvider(): void
     {
         $filename = $this->createCacheFilename();
